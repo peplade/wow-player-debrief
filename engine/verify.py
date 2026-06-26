@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """verify.py — GATE de vérification du pipeline Player-CR, class-agnostic.
 
-PORT générique fusionné de jakpit-warlock/{verify.py, verify_gate3_phases.py}.
+PORT générique fusionné de ~/raids/jakpit-warlock/{verify.py, verify_gate3_phases.py}.
 Remplace tout ID/nom/boss-list warlock par le registre via prcr ; lit les digests via ctx.dig ;
 re-dérive depuis raid.db (jp_*/tp_* via phaselib) — on NE FAIT PAS CONFIANCE, on PROUVE.
 
@@ -235,21 +235,26 @@ def gate1_balance(ctx, F):
         F.skip(gate, "digests: dossiers", "aucun dossier_<slug>.json (contenu IA pas encore produit)")
 
     # INVARIANT D — top-20 : parses fetchées par cohorte. Demandé = cohort.n de foundation (=20).
-    #   On vérifie pour CHAQUE (boss,diff,spec) joué que tp_kill == cohort.n attendu.
+    #   On vérifie pour CHAQUE (boss,diff) couvert que tp_kill == cohort.n attendu.
+    #   PORTABILITÉ (2026-06-26, joueur hybride BM/SV) : la cohorte de standing est le top-20 de la
+    #   spé PRINCIPALE (toujours stockée sous une seule spé dans tp_kill), indépendamment de la spé
+    #   que le joueur a jouée sur ce boss. foundation.spec = la spé du JOUEUR par-boss (ex Survival sur
+    #   Paragons/Thok) ≠ la spé de la cohorte → filtrer tp_kill par foundation.spec donnait 0 (faux
+    #   BLOCKER). L'invariant réel = « 20 parses cohorte fetchées par (boss,diff) » : on compte donc
+    #   par (boss,diff), spec-agnostique (la cohorte est homogène par boss).
     if found:
         bad = []
         for fk, fv in found.items():
             if fk == "_meta":
                 continue
             boss, diff = fv.get("boss"), fv.get("diff")
-            spec = fv.get("spec")
             want = (fv.get("cohort") or {}).get("n")
-            if not (boss and diff and spec and want):
+            if not (boss and diff and want):
                 continue
-            got = c.execute("SELECT COUNT(*) n FROM tp_kill WHERE boss=? AND diff=? AND spec=?",
-                            (boss, diff, spec)).fetchone()["n"]
+            got = c.execute("SELECT COUNT(*) n FROM tp_kill WHERE boss=? AND diff=?",
+                            (boss, diff)).fetchone()["n"]
             if got != want:
-                bad.append(f"{boss}|{diff}|{spec}: tp_kill={got} ≠ cohort.n={want}")
+                bad.append(f"{boss}|{diff}: tp_kill={got} ≠ cohort.n={want}")
         if bad:
             F.add(gate, "BLOCKER", "top-20: parses fetchées == cohorte demandée",
                   "déséquilibres cohorte: " + " ; ".join(bad), {"mismatches": bad})
@@ -270,24 +275,28 @@ def gate1_balance(ctx, F):
     # depuis jakpit-warlock, où le field-pct était fusionné dans foundation) → toujours absent →
     # faux BLOCKER. On lit désormais la VRAIE source. L'invariant reste STRICT : un boss HM sans
     # percentile global, ou une distribution tronquée (capped), reste un BLOCKER (pas masqué).
+    # PORTABILITÉ (2026-06-26, joueur multi-difficulté HM+NM) : percentiles.py calcule le percentile
+    # WCL global pour CHAQUE boss couvert, à sa difficulté d'analyse (HM ou NM), pas seulement les HM.
+    # L'ancienne CHECK comparait le set HM (sous-ensemble) au set percentiles (tous les boss) → faux
+    # BLOCKER dès qu'un boss est en NM (Sedakah=100% HM masquait le bug). L'invariant réel = « field-pct
+    # présent pour EXACTEMENT les boss couverts (toutes diff confondues), 0 tronqué ».
     perc_p = ctx.dig("percentiles.json")
     perc = _loadj(perc_p)
     if found and perc is not None:
-        hm_en = {fv.get("boss") for fk, fv in found.items()
-                 if fk != "_meta" and (fv.get("diff", "").upper() in ("HM", "H", "HÉROÏQUE", "HEROIC", "M", "MYTHIC"))}
+        cov_en = {fv.get("boss") for fk, fv in found.items() if fk != "_meta"}
         with_pct = {b for b, v in perc.items()
                     if isinstance(v, dict) and v.get("percentile") is not None}
         capped = sorted(b for b, v in perc.items() if isinstance(v, dict) and v.get("capped"))
-        if hm_en == with_pct and not capped:
-            F.add(gate, "OK", "field-pct HM ⟺ boss HM",
-                  f"percentile WCL (percentiles.json) présent pour exactement les {len(hm_en)} boss HM, 0 tronqué",
-                  {"hm": sorted(hm_en), "with_pct": sorted(with_pct), "match": True})
+        if cov_en == with_pct and not capped:
+            F.add(gate, "OK", "field-pct ⟺ boss couverts",
+                  f"percentile WCL (percentiles.json) présent pour exactement les {len(cov_en)} boss couverts, 0 tronqué",
+                  {"covered": sorted(cov_en), "with_pct": sorted(with_pct), "match": True})
         else:
-            detail = f"désaccord : HM={sorted(hm_en)} vs field-pct(percentiles.json)={sorted(with_pct)}"
+            detail = f"désaccord : boss couverts={sorted(cov_en)} vs field-pct(percentiles.json)={sorted(with_pct)}"
             if capped:
                 detail += f" ; distributions tronquées (capped): {capped}"
-            F.add(gate, "BLOCKER", "field-pct HM ⟺ boss HM", detail,
-                  {"hm": sorted(hm_en), "with_pct": sorted(with_pct), "capped": capped, "match": False})
+            F.add(gate, "BLOCKER", "field-pct ⟺ boss couverts", detail,
+                  {"covered": sorted(cov_en), "with_pct": sorted(with_pct), "capped": capped, "match": False})
     elif not found:
         F.skip(gate, "field-pct HM", "foundation.json absent")
     else:

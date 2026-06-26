@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """verify_phases.py — GATE 3 (re-dérivation phase-à-phase), class-agnostic.
 
-PORT générique de jakpit-warlock/verify_gate3_phases.py.
+PORT générique de ~/raids/jakpit-warlock/verify_gate3_phases.py.
 Re-calcule INDÉPENDAMMENT des digests, depuis raid.db (events bruts via phaselib),
 les chiffres-clés de CHAQUE carte de phase de digests/phases_v2.json, et les DIFFère
 aux valeurs écrites. Toute divergence > tolérance = MISMATCH (BLOCKER).
@@ -340,10 +340,17 @@ def _rederive_card(c, ctx, slug, card, tol, log, found):
                 bl = band_label_of(ph.get("label"), kind)
                 if bl and bl in coh_band:
                     got = coh_band[bl]["dps_med"]
-            elif kind == "wcl" and wcl_jp and pi < len(wcl_jp):
+            elif kind == "wcl":
                 # cohorte par phase_id WCL : valide UNIQUEMENT si la cohorte expose AUSSI des phases
                 # WCL (coh_wcl rempli). Sinon (MoP : 1 ligne) → non re-dérivable, SKIP.
-                got = coh_wcl.get(wcl_jp[pi][1])
+                # PORTABILITÉ (2026-06-26, boss à phases CYCLIQUES type Garrosh : séquence phase_id
+                # 1,2,3,2,3,4 → 6 segments mais 4 cartes poolées par phase_id) : résoudre le phase_id
+                # de la CARTE via _card_pid (comme jp_dps L317), PAS via wcl_jp[pi] (indexé segment :
+                # wcl_jp[3] = 4e segment = phase_id 2, ≠ carte « Phase 4 »=phase_id 4) → sinon la
+                # médiane cohorte d'une AUTRE phase est comparée (faux MISMATCH P4=valeur de P2).
+                _pid = _card_pid(ph.get("label"), pi)
+                if _pid is not None:
+                    got = coh_wcl.get(_pid)
             if got is not None:
                 # cohorte = MÉDIANE d'agrégats (bandes/phases regroupées) → bruit d'alignement
                 # supérieur au DPS plein du joueur ; tolérance assouplie à max(tol, 0.25).

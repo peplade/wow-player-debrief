@@ -131,6 +131,21 @@ for kk, v in found.items():
         for r in c.execute("SELECT ts_rel FROM jp_aura WHERE report=? AND fid=? AND ability_id=? "
                            "AND kind LIKE 'buff:apply%' ORDER BY ts_rel", (report, fid, SNAP_CD)):
             events.append({"t": round(r["ts_rel"] / 1000, 1), "k": "burst", "lbl": snap_lbl})
+    # CD de BURST de la spé (registre snap_hint) → vlines « CD » sur la courbe. On exclut les
+    # boutons SUB-rotationnels trop fréquents (Focus Fire dump-Frénésie) pour ne pas saturer le
+    # graphe ; on garde les vrais cooldowns (Bestial Wrath, Stampede, Rapid Fire, AMoC…). Marqués
+    # depuis jp_cast (ts_rel réel). Class-agnostic : ids + libellés viennent du registre.
+    spd = prcr.spec_of(ctx.reg, spec)
+    snap_hint = spd.get("snap_hint", {}) or {}
+    keycast = spd.get("keycast", {}) or {}
+    FREQUENT = {"82692"}  # Focus Fire : aligné sur Bestial Wrath, redondant en vline
+    for sid, slbl in snap_hint.items():
+        if sid in FREQUENT or (SNAP_CD and str(sid) == str(SNAP_CD)):
+            continue
+        lbl = keycast.get(sid) or slbl
+        for r in c.execute("SELECT ts_rel FROM jp_cast WHERE report=? AND fid=? AND ability_id=? ORDER BY ts_rel",
+                           (report, fid, int(sid))):
+            events.append({"t": round(r["ts_rel"] / 1000, 1), "k": "burst", "lbl": lbl})
     if LUST:
         q = ",".join("?" * len(LUST))
         lr = c.execute(f"SELECT MIN(ts_rel) t FROM jp_aura WHERE report=? AND fid=? "

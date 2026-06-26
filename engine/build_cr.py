@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """build_cr.py — renderer GÉNÉRIQUE (class-agnostic) du Player-CR.
 
-Généralise le prototype warlock-only build_jakpit.py : le MOTEUR de rendu (markdown→HTML,
+Généralise ~/raids/jakpit-warlock/build_jakpit.py : le MOTEUR de rendu (markdown→HTML,
 tables génériques, dossiers accordéons, CSS, JS Chart.js, linkify wowhead, badges) est
 repris TEL QUEL ; seul le CONTENU class/joueur-spécifique est paramétré, depuis trois sources :
 
@@ -30,8 +30,8 @@ Aucun fallback chiffré en dur (Malkorok 260583, trinket 308308, plafonds…) : 
 digest ou est neutralisé. Si la source manque, la sous-partie est omise.
 
 Usage :
-  python3 build_cr.py --player <Name> --class <class> --raid soo \\
-      [--main-spec <spec>] [--workdir workdirs/<player>-<class>]
+  python3 build_cr.py --player Jakpit --class warlock --raid soo \\
+      [--main-spec affliction] [--workdir ~/raids/jakpit-warlock]
 """
 import os
 import re
@@ -801,6 +801,51 @@ def _ds_window_amp_ratio():
     return max(0, min(120, round(100 + sum(gaps) / len(gaps))))
 
 
+def _wcl_percentile_mean():
+    """Standing global = moyenne des percentiles WCL réels (population complète) sur les boss couverts.
+    Directement 0-100. C'est LE chiffre de standing du joueur (≠ rang interne cohorte)."""
+    ps = [v.get("percentile") for v in PERC_BY_BASE.values() if v.get("percentile") is not None]
+    return round(sum(ps) / len(ps)) if ps else None
+
+
+def _opener_open30_ratio():
+    """Ouverture = moyenne du ratio open30 (DPS 0-30s joueur / médiane cohorte) sur les boss, en %.
+    Exclut les ouvertures à 0 (artefact de mort dans la fenêtre, comptées en survie, pas en ouverture)."""
+    op = L("opener.json") or {}
+    rs = [v.get("open_ratio") for v in op.values()
+          if isinstance(v, dict) and v.get("open_ratio")]  # >0 (exclut 0.0 death-artefact)
+    return max(0, min(100, round(sum(rs) / len(rs) * 100))) if rs else None
+
+
+def _engagement_ratio():
+    """Engagement = moyenne(temps actif joueur / temps actif cohorte) sur les boss (behavior downtime),
+    en %. active = 100 - downtime. Borné 100."""
+    bh = L("behavior.json") or {}
+    rs = []
+    for v in bh.values():
+        if not isinstance(v, dict):
+            continue
+        dj, dc = v.get("downtime_jp_pct"), v.get("downtime_cohort_med_pct")
+        if dj is None or dc is None:
+            continue
+        aj, ac = 100 - dj, 100 - dc
+        if ac > 0:
+            rs.append(min(120, aj / ac * 100))
+    return min(100, round(sum(rs) / len(rs))) if rs else None
+
+
+def _survie_score():
+    """Survie = score 0-100 dérivé des morts par kill (archetype_map n_deaths/n_kills agrégés).
+    0 mort = 100 ; 0,6 mort/kill ou plus = 0. C'est le levier n°1 du joueur, il a sa place au radar."""
+    rows = L("archetype_map.json") or []
+    d = sum(r.get("n_deaths", 0) for r in rows)
+    k = sum(r.get("n_kills", 0) for r in rows)
+    if not k:
+        return None
+    dpk = d / k
+    return max(0, round(100 * (1 - dpk / 0.6)))
+
+
 def _metric_value(metric):
     """Calcule la valeur d'un axe radar depuis les digests. None si non calculable."""
     m = metric.strip()
@@ -809,6 +854,14 @@ def _metric_value(metric):
         if best and CEIL_ST:
             return round(min(100, best / CEIL_ST * 100))
         return None
+    if m == "wcl_percentile_mean":
+        return _wcl_percentile_mean()
+    if m == "opener_open30_ratio":
+        return _opener_open30_ratio()
+    if m == "engagement_ratio":
+        return _engagement_ratio()
+    if m == "survie_score":
+        return _survie_score()
     if m.startswith("uptime_ratio:"):
         return min(100, _uptime_ratio(m.split(":", 1)[1].strip()) or 0) or None
     if m == "opener_dps_ratio":
@@ -977,7 +1030,7 @@ function tlChart(c){
  const d=JSON.parse(c.dataset.tl);const anns={};
  (d.phases||[]).forEach((p,i)=>{anns['p'+i]={type:'box',xMin:p.a,xMax:p.b,backgroundColor:PHC[i%6],borderWidth:0,
   label:{display:true,content:p.name+' '+Math.round(p.dps/1000)+'k',position:{x:'center',y:'start'},color:'#aab7c9',font:{size:9}}};});
- (d.events||[]).forEach((e,i)=>{const m=e.k==='lust'?['#e0744f','BL']:(e.k==='pot'?['#3fb950','pot']:['#9b87f5','CD']);
+ (d.events||[]).forEach((e,i)=>{const m=e.k==='lust'?['#e0744f','BL']:(e.k==='pot'?['#3fb950','pot']:['#9b87f5',(e.lbl||'CD').slice(0,11)]);
   anns['e'+i]={type:'line',xMin:e.t,xMax:e.t,borderColor:m[0],borderWidth:1.3,borderDash:[4,3],
    label:{display:true,content:m[1],position:'end',backgroundColor:'transparent',color:m[0],font:{size:9.5}}};});
  const J=d.tl.map(p=>({x:p[0],y:p[1]}));
@@ -1105,26 +1158,37 @@ def boss_card(k):
                 return " / ".join(f"{lab[:2]} {d.get(lab,'?')}" for lab in labs[:3])
             coh = ph.get("cohort_med_dps")
             gcell = pct_fr(g) if g is not None else "<span class='measure' style='display:inline'>avail-limité</span>"
+            # Colonne ACTIVITÉ, spé-aware : si la spé entretient des DoT pertinents sur cette phase
+            # (Survie : Flèche noire / Tir explosif), montrer l'uptime DoT JP vs cohorte. Sinon
+            # (Beast Mastery : pas de DoT entretenu → uptime 0 inutile), montrer la CADENCE de
+            # boutons clés /min (la vraie métrique d'activité de la spé).
+            dot_labs = [x for x in (jpu or {}) if x != "note" and (jpu.get(x) or 0) > 0]
+            if dot_labs:
+                act_cell = (f"{esc(up_cell(jpu))}<br><span class='measure' style='display:inline'>coh {esc(up_cell(cou))}</span>")
+            else:
+                cpmv = ph.get("cpm")
+                act_cell = (f"<b>{fmt(cpmv)}</b>/min <span class='measure' style='display:inline'>boutons clés</span>"
+                            if cpmv else "<span class='measure' style='display:inline'>—</span>")
             rows += (f"<tr><td class='wrap'><b>{esc(ph.get('label','?'))}</b>"
                      f"<span class='measure' style='display:inline'> {esc(ph.get('window',''))}</span></td>"
                      f"<td class='num'>{fmt(ph.get('jp_dps',0))}</td>"
                      f"<td class='num'>{fmt(coh) if coh else '—'}</td>"
                      f"<td class='num {gcl}'>{gcell}</td>"
                      f"<td class='num'>{ph.get('ds_overlap_s','—')}s</td>"
-                     f"<td class='wrap'>{esc(up_cell(jpu))}<br><span class='measure' style='display:inline'>coh {esc(up_cell(cou))}</span></td>"
+                     f"<td class='wrap'>{act_cell}</td>"
                      f"<td class='wrap'>{md_inline(ph.get('key_casts',''))}</td></tr>")
-        ptab = (f"<h4 class='subhdr'>Phase-par-phase · DPS / cohorte / écart relatif / fenêtre CD / uptime DoT / casts</h4>"
+        ptab = (f"<h4 class='subhdr'>Phase-par-phase · DPS / cohorte / écart relatif / fenêtre CD / activité / casts</h4>"
                 f"<div class='tablewrap'><table class='phtab'><thead><tr>"
                 f"<th>Phase &amp; fenêtre</th><th class='num'>DPS</th><th class='num'>cohorte</th><th class='num'>écart</th><th class='num'>CD</th>"
-                f"<th class='wrap'>uptime % (JP / coh)</th><th class='wrap'>boutons clés / driver d'activité</th></tr></thead>"
+                f"<th class='wrap'>uptime DoT · cadence</th><th class='wrap'>boutons clés / driver d'activité</th></tr></thead>"
                 f"<tbody>{rows}</tbody></table></div>")
         drivers = "".join(
             f"<div class='leakcard' style='border-color:{('#e0744f' if (ph.get('gap_pct') or 0) < -28 else '#e0a44f')}'>"
             f"<div class='lt'>{esc(ph.get('label','?'))} · {ph.get('gap_pct','?')}% "
             f"<span class='badge {('r' if (ph.get('gap_pct') or 0)<-28 else 'o')}'>{esc(ph.get('confidence','?'))}</span></div>"
-            f"<div>{md_inline(ph.get('driver',''))}</div></div>"
+            f"<div class='prose'>{md_to_html(ph.get('driver',''))}</div></div>"
             for ph in phs if ph.get("driver"))
-        ptab += f"<details class='meta-fold'><summary>Drivers détaillés par phase ({len(phs)})</summary><div style='padding:8px 12px'>{drivers}</div></details>"
+        ptab += f"<details class='meta-fold' open><summary>Drivers détaillés par phase ({len(phs)})</summary><div style='padding:8px 12px'>{drivers}</div></details>"
     else:
         ptab = "<div class='note'>Combat mono-phase — lecture sur la timeline ci-dessus.</div>"
 
@@ -1257,7 +1321,7 @@ def render_leak(lk):
     order = ["ou", "applies", "severity", "severite", "chiffre", "chiffres", "metric", "magnitude",
              "pourquoi", "mecanique", "mecanisme", "fix", "fix_concret", "wa", "weakaura", "wa_trigger",
              "re_derive", "rederive", "derivation", "gain", "contre_exemple", "important_nuance"]
-    seen = {"leak", "name", "leak_global", "id"}
+    seen = {"leak", "name", "leak_global", "id", "sources", "caveats", "verifie"}
     for kk in order + [x for x in lk if x not in order]:
         if kk in seen or kk not in lk:
             continue
@@ -1300,9 +1364,17 @@ def render_value(v):
     return esc(str(v))
 
 
+# Champs PRIVÉS (provenance/méthodo) — JAMAIS rendus dans le livrable joueur, conformément
+# à la docstring du module (sources/caveats privés) + invariant « zéro vocab interne ».
+# `verifie` = marqueur de cross-check (wowhead+count) interne aux mécaniques.
+PRIVATE_KEYS = {"sources", "caveats", "verifie"}
+
+
 def render_dict(d):
     rows = ""
     for kk, vv in d.items():
+        if kk in PRIVATE_KEYS:
+            continue
         if isinstance(vv, (dict, list)):
             rows += f"<dt>{esc(humanize(kk))}</dt><dd>{render_value(vv)}</dd>"
         elif vv is None:
@@ -1313,7 +1385,7 @@ def render_dict(d):
 
 
 DOSSIER_SKIP = {"key", "boss", "diff", "fid", "report", "kill", "kill_ref", "meta", "_meta",
-                "sanity", "method", "kill_analyse"}
+                "sanity", "method", "kill_analyse", "sources", "caveats", "verifie"}
 DOSSIER_ORDER = ["spec_jouee", "spec_joue", "spec_played", "standing", "play_vs_gear",
                  "opener", "clarif_sha_corruption", "leaks_here", "leaks_ici", "pets", "survie", "strengths",
                  "boss_mechanics", "synthese", "overall", "decomposition_play_vs_gear",
@@ -1495,7 +1567,7 @@ syn_parts.append(note("synthese_cadre", default_tone="warn"))
 panels = []
 if RS:
     cap = copy_text("radar.caption",
-                    "Standing relatif vs top-20 (réf = 100) sur les axes calculés depuis les digests. "
+                    "Standing relatif vs top-20 (réf = 100) sur les axes calculés depuis les données. "
                     "Les axes non calculables depuis les données présentes sont omis.")
     panels.append("<div class='panel'><h4>Radar — standing relatif vs top-20 (réf = 100)</h4>"
                   "<div class='chartbox'><canvas id='cRadar'></canvas></div>"
@@ -1664,7 +1736,7 @@ elif has_module("procs"):
 # ---- SPEC (universelle, si digest) -------------------------------------------------
 if sec_spec:
     body = [H2("spec", "Choix de spec",
-               "oracle = sim sur gear réel + méta réel top-20")]
+               "arbitré par la méta réelle du top-20 ; le sim corrobore")]
     body.append(note("spec"))
     body.append(render_full_section(sec_spec))
     add_section("spec", "Spec", "\n".join(p for p in body if p))
@@ -1700,7 +1772,7 @@ if DOSSIERS:
     body = [H2("dossiers", "Dossiers par-boss",
                "fiches complètes — spec, standing, ouverture, pets, survie, play vs gear, fuites locales")]
     body.append(note("dossiers", default_tone="info",
-                     fallback="Un accordéon par boss : tout le détail re-dérivé, fidèle au digest. "
+                     fallback="Un accordéon par boss : tout le détail re-dérivé, fidèle aux données re-calculées. "
                               "Cliquer pour déplier."))
     body.append(DOSSIERS)
     add_section("dossiers", "Dossiers", "\n".join(p for p in body if p))
@@ -1720,8 +1792,6 @@ if not method_items:
         "**Paliers** : **percentiles WCL réels** (rang, p50/p75/p90/p95/p99 par boss).",
         "**Stuff &amp; spec &amp; stats** : fork **wowsims** (gear WCL réel). Plafonds & EP par spec, "
         "contrefactuels — sim déterministe, jamais soustrait de la cohorte.",
-        "**Garde-fous** : zéro flatterie ; EP calculé jamais lu sur le gear ; coût chiffré uniquement par "
-        "sim exact ; chaque classification mécanique cross-checkée avant d'être présentée ; absence d'item ≠ rejet.",
     ]
 method_html = "".join(f"<li>{md_inline(s)}</li>" for s in method_items)
 add_section("methode", "Méthode",
@@ -1732,7 +1802,7 @@ add_section("methode", "Méthode",
 # =====================================================================================
 #  TÊTE DE PAGE + NAV + ASSEMBLAGE FINAL
 # =====================================================================================
-TITLE = f"{PLAYER} — {CLASS_FR} ({MAIN_SPEC_FR}) · {RAID_FR}"
+TITLE = f"{PLAYER} — {CLASS_FR} ({MAIN_SPEC_FR}) · {RAID_FR} · analyse elade"
 HERO_SUB = copy_text("hero_intro.subtitle", f"· {MAIN_SPEC_FR} · {RAID_FR}")
 HERO_LEAD = copy_text("hero_intro.lead",
                       "Analyse joueur : leviers réels, pas de rotation de base. Cast phase-par-phase, "
@@ -1748,7 +1818,7 @@ BODY = "\n".join(h for _, _, h in SECTIONS)
 
 # pied de page : identité auto (jamais de chiffres class-spé en dur) + note optionnelle
 foot_extra = copy_text("footer_note", "")
-FOOTER = (f"{esc(PLAYER)} · {esc(CLASS_FR)} ({esc(MAIN_SPEC_FR)}) · {esc(RAID_FR)} · "
+FOOTER = (f"Analyse elade · {esc(PLAYER)} · {esc(CLASS_FR)} ({esc(MAIN_SPEC_FR)}) · {esc(RAID_FR)} · "
           f"{len(KK) or len(perc)} boss")
 if foot_extra:
     FOOTER += " · " + md_inline(foot_extra)

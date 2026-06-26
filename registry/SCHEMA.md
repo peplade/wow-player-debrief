@@ -52,12 +52,12 @@ Croiser ≥2 sources par ID. Un ID non sourçable = laissé `null` + noté, jama
       "section_modules": [               // sections du CR à générer pour CETTE spé (rôle × ce que la spé a)
         "spec","gear","stats","ouvertures","pets","survie","fuites","resource_overcap","procs"
       ],
-      "radar_axes": [                    // 5 axes du radar de synthèse — label + métrique dérivée (pas devinée !)
+      "radar_axes": [                    // 5 axes du radar — métriques CALCULABLES universelles (mêmes pour toute spé, pas devinées) ; cf. note ci-dessous
         {"label":"Sustain ST","metric":"best_patchwerk_dps/ceil_st"},
-        {"label":"Uptime DoT","metric":"uptime_ratio:Serpent Sting"},
-        {"label":"Ouverture","metric":"opener_dps_ratio"},
-        {"label":"Burst align","metric":"cd_align_ratio"},
-        {"label":"Engagement","metric":"active_time_ratio"}
+        {"label":"Standing WCL","metric":"wcl_percentile_mean"},
+        {"label":"Ouverture","metric":"opener_open30_ratio"},
+        {"label":"Engagement","metric":"engagement_ratio"},
+        {"label":"Survie","metric":"survie_score"}
       ],
       "ground_truth": {                  // chemins d'APL canoniques (validation rotation vs joueur)
         "simc": "simc/engine/class_modules/sc_hunter.cpp",
@@ -79,6 +79,29 @@ Croiser ≥2 sources par ID. Un ID non sourçable = laissé `null` + noté, jama
   }
 }
 ```
+
+## Axes du radar (`radar_axes`) — 5 métriques universelles **calculables**
+
+Les `radar_axes` ne sont ni des valeurs devinées ni des labels libres : ce sont **5 métriques
+dérivées, identiques pour toute spé et tout joueur**, chacune calculée par le renderer (`build_cr`)
+depuis les digests génériques. Un axe dont la métrique n'est **pas calculable** depuis ces digests
+produit un **radar vide** — c'est ce qui arrivait avec les anciens axes `uptime_ratio:<DoT>`,
+`cd_align_ratio` et `active_time_ratio` (non dérivables de façon générique : `uptime_ratio` n'a de
+sens que pour une spé à DoT, BM n'en a pas ; `cd_align` et `active_time` n'existaient pas dans les
+digests). Ils sont **remplacés** par les 5 axes canoniques ci-dessous — toute spé reprend ces mêmes
+métriques, **on n'invente pas d'axe spé-spécifique** :
+- **Sustain ST** — `best_patchwerk_dps/ceil_st` : DPS mono-cible (sim) ÷ plafond ST.
+- **Standing WCL** — `wcl_percentile_mean` : moyenne des percentiles WCL (`_wcl_percentile_mean`).
+- **Ouverture** — `opener_open30_ratio` : ratio d'ouverture issu d'`opener.json` (`_opener_open30_ratio`).
+- **Engagement** — `engagement_ratio` : comportement de downtime / temps actif (`_engagement_ratio`).
+- **Survie** — `survie_score` : morts par kill — **surface la faiblesse n°1** (`_survie_score`).
+
+## Données gear/équipement — comptées sur TOUS les `CombatantInfo`
+
+Toute donnée d'équipement consommée par les modules `gear`/`stats`/`procs` (pièce, gemme, enchant,
+bijou, set de tier) se compte sur **l'ensemble des `CombatantInfo`** (`jp_combatant ⋈ jp_kill`),
+**jamais** sur le seul best-kill : le gear **évolue sur N reports**, et le levier est presque
+toujours la **constance** (verrouiller chaque pull le set BiS déjà possédé), pas « va looter ».
 
 ## Fichier `registry/raid/soo.json`
 

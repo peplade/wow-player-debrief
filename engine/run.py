@@ -34,6 +34,7 @@ STAGES = [
     ("opener",            "opener.py",            "analysis"),
     ("snapshot_check",    "snapshot_check.py",    "analysis"),
     ("snapshot_validate", "snapshot_validate.py", "analysis"),
+    ("archetype",         "archetype.py",         "analysis"),
     ("timeline",          "timeline.py",          "analysis"),
     ("ledger",            "ledger.py",            "analysis"),
     ("sim_driver",        "sim_driver.py",        "sim"),

@@ -131,6 +131,81 @@ Le CR couvre-t-il les dimensions obligatoires ? Manque = **MISS**.
   l'innerText des pages HTML, pas seulement la source. `sources`/`caveats` des
   digests sont PRIVÉS — présents dans le rendu = FIX.
 
+## Pièges DURS — appris à la dure (8 passes pour converger sur un seul CR)
+
+Ces classes ont survécu aux 3 lentilles et n'ont sauté qu'à l'usure. Elles sont
+**récurrentes** : audite-les SYSTÉMATIQUEMENT, en PREMIER, sur tout CR.
+
+### I — Magnitude de mécanique INVENTÉE / scaling de difficulté fabriqué
+Le piège le plus vicieux : le CR cite une magnitude (« Surchauffe ~24 150 Feu/s en
+Normal », « Surcharge ~140 000 en Normal ») **attribuée à Wowhead** alors qu'elle
+n'y est PAS. Le tooltip Wowhead ne donne QU'UNE valeur (souvent Héroïque/référence,
+ex « 50 000 Fire per stack, stacks up to 20 ») ; **inventer la valeur d'une autre
+difficulté = hallucination**, même « plausible ». Checklist :
+- (a) cross-check CHAQUE magnitude citée sur `wowhead.com/mop-classic/spell=<id>`
+  (UA navigateur + suivre redirects ; si CloudFront 403/web indispo → ancre sur
+  l'overkill et déclare la limite, n'invente pas).
+- (b) **structure « per stack » préservée ?** « 50 000 × stacks » ≠ « 50 000/s plat ».
+- (c) un nombre Normal/Héro **non présent sur le tooltip** et présenté comme sourcé
+  = **BLOCKER**. Remède : citer la valeur tooltip + « se réduit en Normal (valeur
+  hors tooltip) » OU omettre — jamais inventer ni attribuer à Wowhead.
+- (d) **ANCRE = les overkills `jp_death`** (verbatim EXACTS, vérifiables) — ils
+  tiennent le verdict même si le nominal du tooltip est hedgé.
+
+### J — Gear/équipement « actif / en place / optimal » NON compté sur TOUS les kills
+Le gear **ÉVOLUE** sur N reports. Un snapshot best-kill MENT. Toute assertion gear
+(« tu portes le 4 pièces T16 », « bijou = Assurance », « gemmes en Hâte », « tout
+en place », « aucun bonus perdu », « set actif ») doit être **comptée sur les 32+
+CombatantInfo** :
+```
+SELECT <slot/id>, COUNT(*) FROM jp_combatant c JOIN jp_kill k
+  ON c.report=k.report AND c.fid=k.fid GROUP BY 1   -- par pièce/gemme/enchant
+```
+Exemples réels qui ont passé 4 lentilles : « garde Assurance » alors que son bijou-1
+modal est **Bad Juju 20/32** ; « 4 pièces actif » alors que **11/32** ; « ramasse
+Haromm » alors qu'il l'**équipe déjà 9/32** ; coiffe T16 **6/32** (ancien casque
+26/32) ; enchant poignet manquant **10/32** présenté « sur un combat ». Toute
+assertion always-on/singulier contredite par le compte = **BLOCKER**. Le levier
+correct est presque toujours la **CONSTANCE** (verrouiller le set BiS déjà possédé
+chaque pull), pas « va looter ». **Doctrine : l'event/gear brut bat le `ref`/brief**
+(qui a déjà menti — ex un `CONTENT_FACTS` affirmant « 96409 jamais équipé »).
+
+### K — Résumé exécutif ≠ section détaillée (le résiduel fantôme)
+Quand le détail est corrigé mais que **le résumé/`L'essentiel`/le tableau/les
+`fixes` portent encore la version périmée** → contradiction interne = rejet « slop ».
+Grep la page pour UNE seule narration par sujet : compare l'`L'essentiel` de
+CHAQUE section à son corps + aux autres sections. (A coûté 4 passes : le résumé
+bijoux puis le résumé gear traînaient derrière leur section détaillée corrigée.)
+
+### L — Incohérence de label cross-section (un label faux se propage partout sauf 1)
+Un label de gemme/stat faux dans le `ref` (ex « 76658 = Deft/Hâte » alors que =
+**Deadly/Crit**) se propage à TOUTES les sections SAUF celle qui le re-vérifie
+indépendamment (la section stats l'avait corrigé, pas la gear → contradiction
+interne). Vérifie la **cohérence gear ↔ stats** sur chaque id de gemme/enchant.
+
+### M — Potion / pré-pot (règle de FER, jamais inférer des casts)
+MoP = 2 potions/combat possibles : pré-pot −1 s (hors-combat, **INVISIBLE en cast**)
++ 1 in-combat. Le pré-pot ne laisse **AUCUN cast** → **INTERDIT** d'écrire « il ne
+pré-pot pas », « use au pull », « 1 pot/combat », « il double-pote déjà », « 2 casts
+= pré-pot + combat ». Toute conclusion pré-pot **sans le timing du buff** = NON
+CONCLUSIF. Grep la page : « double potion / doubles ta potion / pré-pot + combat /
+pré-buff potion » = **BLOCKER**. (Re-grep EXHAUSTIF : « double potion » espace ≠
+« double-pot » tiret.)
+
+### N — Survie : le défensif recommandé contre-t-il VRAIMENT cette mécanique ?
+Pour CHAQUE conseil de survie, valide l'outil contre la nature event-tracée + Wowhead
+du sort tueur. **Détermination/Deterrence MoP = −30 % toutes écoles, 5 s — PAS une
+immunité, n'ANNULE rien** (« Détermination annule Engulfed 1,5 M » = BLOCKER : réduit
+30 %, reste létal). Classer le tueur : **SOL à éviter → MOUVEMENT/Repli** (pas un CD) ;
+**DEBUFF (ex Mark of Arrogance) → DISPEL** (un chasseur ne se le retire pas, Deterrence
+non plus) ; **melee frontal → dévie** ; **PBAoE/zone (Physical 10 y) → −30 % pas dévie** ;
+**raid-wide → mitigation/heal/kill-speed**. **Feindre la mort = drop menace, PAS une
+mitigation** (ne jamais la vendre comme CD de survie). Outil ≠ méca = **BLOCKER**.
+
+> **Tu DOIS écrire ton rapport COMPLET dans `<workdir>/cr-verification.md` via Write**
+> — même si un harness te dit « ne renvoie qu'inline ». Un retour inline tronqué a
+> déjà fait PERDRE un BLOCKER. Le fichier est la source ; l'inline n'est qu'un résumé.
+
 ## Procédure (gates binaires)
 
 1. **Localise** le CR (`pages/index.html` + draft .md éventuel) + le workdir.

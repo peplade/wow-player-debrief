@@ -53,13 +53,47 @@ python3 run.py --player <Nom> --realm <slug> --region eu --class <classe> [--rep
 | 6 | `segment` | db→dig | → `phases.json` (segments, DPS/gap par phase, key casts) |
 | 7 | `opener` | db→dig | → `opener.json` (burst kind par-boss, pré-pot, régime d'ouverture) |
 | 8 | `snapshot_check/validate` | db→dig | → `snapshot_*` (si spé à snapshot, sinon N/A propre) |
-| 9 | `timeline` | db→dig | → `timeline.json` |
-| 10 | `ledger` | db→dig | → `ledger.json` (fuites + verdicts, rubrique coût/IC/type/WA) |
-| 11 | `sim_driver` | sim | CI réelle → `wowsimgen` par spé → `sim_summary.json` (DPS + EP) + `gear_sim.json` |
+| 9 | `archetype` | db→dig | → `archetype_map.json` (archétype par boss + `mean_tgt` cibles moy. + morts/kills) |
+| 10 | `timeline` | db→dig | → `timeline.json` (courbe DPS + vlines CD de burst & potions) |
+| 11 | `ledger` | db→dig | → `ledger.json` (fuites + verdicts, rubrique coût/IC/type/WA) |
+| 12 | `sim_driver` | sim | CI réelle → `wowsimgen` par spé → `sim_summary.json` (DPS + EP) + `gear_sim.json` |
 | — | **CONTENU** | **IA** | digests → `dossier_*`×14 + `section_*` + `phases_v2.json` + `page_copy.json` |
-| 12 | `build_cr` | rendu | digests → `pages/index.html` |
-| 13 | `verify` | gate | re-dérivation + canaries → PASS/NO-GO |
-| 14 | (héberger) | — | `pages/index.html` = site statique autonome → héberge où tu veux (hors-scope du repo) |
+| 13 | `build_cr` | rendu | digests → `pages/index.html` (radar 5 axes, colonnes archétype ; clés privées non rendues) |
+| 14 | `verify` | gate | re-dérivation + canaries → PASS/NO-GO |
+| 15 | (héberger) | — | `pages/index.html` = site statique autonome → héberge où tu veux (hors-scope du repo) |
+
+## Le data-layer (digests calculés — zéro champ vide)
+Règle de fond : un digest porte toujours une **valeur calculée**. Un champ vide, un axe « ? » ou un
+indicateur abandonné se corrige À LA SOURCE — jamais on ne le rationalise. Les étages d'analyse qui
+nourrissent le contenu et le rendu :
+
+- **`archetype.py`** (étage analysis, câblé dans `run.py`) — par boss, dérive l'**archétype** de combat
+  (*Cible unique* / *Cleave léger* / *Cleave soutenu* / *AoE*) depuis la **part de dégâts des aptitudes
+  cleave** (`jp_dmg`) sur le best-kill, en déduit `mean_tgt` (= `1 + 2×part_cleave`, **borné à 4**) et
+  compte `n_deaths`/`n_kills`. Sortie `digests/archetype_map.json`, lue par `build_cr` → colonnes
+  **Archétype** / **cibles moy.** des dossiers (et `mean_tgt` cadre l'attente DPS multi-cibles).
+- **Radar = 5 axes CALCULÉS** (résolution de la clé registre `radar_axes`, identiques pour toute
+  spé/joueur, donc toujours remplissables) : **Sustain ST** (`best_patchwerk_dps/ceil_st`),
+  **Standing WCL** (moyenne des percentiles), **Ouverture** (open-ratio d'`opener.json`),
+  **Engagement** (comportement de downtime), **Survie** (morts/kill — l'axe qui **surface la
+  faiblesse n°1**). Calculés dans `build_cr` (`_wcl_percentile_mean` / `_opener_open30_ratio` /
+  `_engagement_ratio` / `_survie_score`). Ils **remplacent** d'anciens axes non calculables depuis les
+  digests génériques (`uptime_ratio:<DoT>` / `cd_align_ratio` / `active_time_ratio`) qui laissaient le
+  radar vide.
+- **`timeline.py` — CD de burst en vlines** : superpose sur la courbe DPS les cooldowns de burst (clé
+  registre `snap_hint`, **hors boutons trop fréquents** type Focus Fire) + les potions → graphs
+  lisibles (Bestial Wrath / Ruée / Rapid Fire) plutôt qu'une courbe nue.
+- **Colonne « activité » spé-aware** : `uptime` du DoT quand la spé en maintient un (SV → Black Arrow),
+  sinon **cadence boutons/min** (BM n'a pas de DoT → un uptime 0 serait trompeur, la cadence est le bon
+  proxy d'activité).
+- **Drivers par-phase structurés** : blocs markdown (`md_to_html`) — sous-titres + listes + gras sur le
+  levier — jamais la ligne unique « SMS » tassée.
+
+**Renderer (`build_cr`) — clés privées jamais rendues** : `sources`, `caveats` et `verifie` sont sautés
+(`PRIVATE_KEYS`) dans `render_dict` / `render_leak` / `render_dossier` (ils contredisaient leur propre
+docstring « privés » — cf invariant E). Le vocabulaire méthodo est aussi gommé du rendu (« digests » →
+« données », « oracle » → « pool du top-20 », garde-fous renvoyés en footer) pour que l'HTML ne fuite
+aucun nom de table ni jargon interne.
 
 ## Le registre (porter une classe = 1 fichier)
 `registry/classes/<class>.json` : par spé — `sig` (inférence spé, specID=0 MoP), `dots`, `keycast`,
@@ -83,7 +117,7 @@ théorisée, 100 % ou « NON CONCLUSIF ») ; **A3/A5** cross-check classificatio
 pas de tautologie ; **A9** valider les 2 côtés ; **B2** exhaustif/zéro cap silencieux ; **B7** top-20
 arbitre ; **C** ton positif, zéro flatterie, micro-gestion = gain par-coup, pas de section inventée,
 français, pas d'EP-sur-gear ; **E** pas de prepull-detector, pas de méthodo dans le livrable,
-`sources`/`caveats` privés.
+`sources`/`caveats`/`verifie` privés (non rendus — cf renderer `PRIVATE_KEYS`).
 
 ## Les 3 gates (anti-lazy)
 1. **Complétude** (avant analyse) : `coverage.json` + invariants de balance (`found==extracted==
@@ -91,6 +125,14 @@ français, pas d'EP-sur-gear ; **E** pas de prepull-detector, pas de méthodo da
    par chiffre + rubrique par section + critique loop-until-dry. 3. **Re-dérivation** (avant deploy) :
    `verify.py` (panel recalcule, schéma de preuve forcé, **canary claims**) + `wow-cr-verifier`
    (advisory, NO-GO si BLOCKER). Aucun déploiement avec un BLOCKER.
+
+**Portabilité du gate `verify.py`** (durci sur un joueur **hybride multi-difficulté**, où la spé
+par-boss ≠ la main-spec de la cohorte) : (a) la **balance cohorte** compte `tp_kill` par `(boss, diff)`,
+PAS par `foundation.spec` ; (b) le **field-pct** se compare au set COMPLET des boss couverts, pas au
+seul sous-set HM (plus d'hypothèse mono-difficulté) ; (c) `verify_phases.py` résout le `phase_id` d'une
+carte via `_card_pid` (et non `wcl_jp[pi]`, indexé segment) → plus de faux MISMATCH sur les boss à
+**phases cycliques** (Garrosh 1,2,3,2,3,4). Règle : un MISMATCH se corrige toujours à la VRAIE valeur,
+jamais en desserrant la tolérance.
 
 ## Déploiement (hors-scope du repo)
 Le pipeline produit `pages/index.html` — un site statique autonome. **L'hébergement est à toi**

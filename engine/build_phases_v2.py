@@ -28,7 +28,7 @@ import os
 import sys
 import json
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.expanduser("~/raids/_player-cr/engine")
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 import prcr  # noqa: E402  (lib commune class-agnostic)
@@ -259,18 +259,28 @@ def _phase_driver(card, g, cpm, kc_str):
     jp = card["jp_dps"]
     coh = card["cohort_med_dps"]
     win = card["window"]
-    bits = []
+    # Driver STRUCTURÉ (markdown multi-ligne, rendu en bloc par le renderer) — fini le « SMS ».
+    # Reste factuel/neutre (l'analyse profonde « pourquoi + solution » vit dans le dossier du boss),
+    # mais DÉVELOPPÉ et lisible : standing localisé + lecture de l'écart + cadence + boutons pilotes.
+    lines = []
     if g is None:
-        bits.append(f"DPS {fr_int(jp)} sur la fenêtre {win} (pas de médiane cohorte comparable).")
-    elif g >= 0:
-        bits.append(f"DPS {fr_int(jp)} vs {fr_int(coh)} médiane cohorte ({fr_pct(g)}) — au niveau ou au-dessus.")
+        lines.append(f"**Standing** — {fr_int(jp)} DPS sur la fenêtre {win}. Pas de médiane cohorte "
+                     f"comparable sur cette phase (lecture en absolu).")
     else:
-        bits.append(f"DPS {fr_int(jp)} vs {fr_int(coh)} médiane cohorte ({fr_pct(g)}).")
+        if g >= 3:
+            lect = "**au-dessus** de la cohorte — phase jouée en force, à conserver."
+        elif g >= -8:
+            lect = "**au niveau** de la cohorte — phase saine."
+        elif g >= -20:
+            lect = "léger retrait — marge présente mais secondaire."
+        else:
+            lect = "**écart marqué — c'est ici que se concentre la perte de standing**, à examiner en priorité."
+        lines.append(f"**Standing** — {fr_int(jp)} DPS vs {fr_int(coh)} médiane top-20 ({fr_pct(g)}) : {lect}")
     if cpm is not None:
-        bits.append(f"Cadence boutons clés {fr_num(cpm)}/min.")
+        lines.append(f"**Cadence** — {fr_num(cpm)} boutons clés/min sur la fenêtre.")
     if kc_str:
-        bits.append(f"Boutons : {kc_str}.")
-    return " ".join(bits)
+        lines.append(f"**Boutons pilotes** — {kc_str}.")
+    return "\n\n".join(lines)
 
 
 # ----------------------------------------------------------------------------------
