@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "page_copy.json — prose éditoriale par-run du Player-CR générique",
+  "description": "Fichier PAR-RUN (vit dans <workdir>/digests/page_copy.json) que les agents de CONTENU remplissent. Le moteur de rendu (engine/build_cr.py) le lit pour injecter toute la prose class/joueur-spécifique : aucune phrase éditoriale class-spé ne vit dans le moteur. Toute clé absente → fallback NEUTRE générique (jamais de prose warlock résiduelle). Le markdown inline (**gras**, *ital*, `code`, [lien](url), et IDs allowlistés linkifiés) est supporté partout. Les sauts de paragraphe (\\n\\n) sont rendus. Les valeurs chiffrées doivent être écrites par l'agent de contenu APRÈS lecture des digests (le moteur n'invente aucun nombre).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "hero_intro": {
+      "type": "object",
+      "description": "Bandeau d'en-tête (sous le H1). Si absent → bandeau neutre généré depuis ctx (joueur, classe, raid).",
+      "additionalProperties": false,
+      "properties": {
+        "subtitle": {
+          "type": "string",
+          "description": "Petit texte à droite du nom dans le H1 (ex: '· main Affliction · Siège d'Orgrimmar 10 (HM/NM)'). Fallback: '· <spec_principale> · <raid>'."
+        },
+        "lead": {
+          "type": "string",
+          "description": "Paragraphe d'intro sous le H1 (le 'cadre de lecture' rapide). Fallback: phrase neutre 'Analyse joueur : leviers réels, cast phase-par-phase, bench top-20 même spec.'"
+        },
+        "source_line": {
+          "type": "string",
+          "description": "Encadré 'srcline' (sur quoi l'analyse est fondée : N logs, cohorte, sim). Fallback: phrase neutre construite depuis le nb de boss couverts."
+        }
+      }
+    },
+    "section_intros": {
+      "type": "object",
+      "description": "Les <div class=note> d'intro placés sous chaque <h2>. Clé = identifiant de section (stable). Valeur = string markdown (ou objet {tone, text} pour choisir la couleur de l'encadré). Toute clé absente → AUCUN encadré d'intro pour cette section (le moteur n'invente pas de prose). Les sections sans intro restent rendues normalement (corps depuis les digests).",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tone": {
+                "type": "string",
+                "enum": ["info", "good", "warn", "crit"],
+                "description": "Couleur de l'encadré .note (défaut info=bleu)."
+              },
+              "text": { "type": "string", "description": "Markdown du corps de l'encadré." }
+            },
+            "required": ["text"]
+          }
+        ]
+      },
+      "properties": {
+        "synthese": { "description": "Verdict en un coup d'œil (le résumé global). Souvent tone=good." },
+        "synthese_cadre": { "description": "Encadré 'cadre de lecture' (standing relatif vs coût soustractif). Souvent tone=warn." },
+        "standing": { "description": "Intro du tableau de standing 14 boss." },
+        "parboss": { "description": "Intro de la section phase-par-phase (légende des cartes)." },
+        "fuites": { "description": "Intro de la section fuites (les fils rouges). Optionnel si section_fuites a déjà un body_md." },
+        "ouvertures": { "description": "Intro ouvertures." },
+        "ouvertures_contrexemples": { "description": "Encadré good 'contre-exemples honnêtes' (optionnel)." },
+        "pets": { "description": "Intro pets (rendue UNIQUEMENT si reg.has_pets)." },
+        "survie": { "description": "Intro survie (le levier = CD proactifs). Souvent tone=good." },
+        "gear": { "description": "Intro gear (le levier n°1). Souvent tone=good." },
+        "haste": { "description": "Intro hâte / paliers (rendue si module 'haste'/'stats')." },
+        "haste_verdict": { "description": "Texte du panneau 'verdict en bref' à côté du chart de hâte (optionnel)." },
+        "spec": { "description": "Intro choix de spec." },
+        "spec_correction": { "description": "Encadré sous la table des plafonds par-spec (la lecture ST vs multidot). Optionnel." },
+        "paliers": { "description": "Intro paliers (percentiles WCL réels)." },
+        "prepot": { "description": "Intro pré-pot / re-pot (rendue si module 'prepot' et digest présent)." },
+        "snapshot_dot": { "description": "Intro section snapshot DoT (rendue si module 'snapshot_dot')." },
+        "resource_overcap": { "description": "Intro section overcap de ressource (rendue si module 'resource_overcap')." },
+        "procs": { "description": "Intro section procs (rendue si module 'procs')." },
+        "dossiers": { "description": "Intro de la section dossiers par-boss." }
+      }
+    },
+    "radar": {
+      "type": "object",
+      "description": "Annexes du radar de synthèse. Les VALEURS des axes sont calculées par le moteur depuis radar_axes (registre) + digests ; ce bloc ne sert qu'à la légende/caption textuelle.",
+      "additionalProperties": false,
+      "properties": {
+        "caption": { "type": "string", "description": "Légende sous le radar. Fallback: légende neutre décrivant les axes calculés." }
+      }
+    },
+    "method_note": {
+      "type": "array",
+      "description": "Puces de la section 'Méthode & sources'. Liste de strings markdown. Si absent → puces neutres génériques (données WCL, cohorte top-20 même spec, percentiles réels, sim sur gear réel, garde-fous). Les 'sources'/'caveats' des digests ne sont JAMAIS rendus (privés) — la méthode publique vit ICI.",
+      "items": { "type": "string" }
+    },
+    "footer_note": {
+      "type": "string",
+      "description": "Texte additionnel en pied de page (après l'identité auto). Optionnel."
+    }
+  }
+}

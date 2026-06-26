@@ -1,0 +1,17 @@
+# Credentials — NEVER commit
+.env
+
+# Per-run workdirs (player log data stays local — never published)
+workdirs/
+
+# SQLite (raid data stays local)
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store

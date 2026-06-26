@@ -1,0 +1,20 @@
+{
+  "_note": "Topologie de BURST PAR BOSS — couplée au RAID (SoO 25HM méta), PAS à la classe. Extrait de jakpit-warlock/opener.py BURST. Où la cohorte top dump son lust/burn → où le burst doit tomber. Source : doc soo_encounter_spec.md §0.5. Clé = nom EN canonique (identique à raid/soo.json bosses[].en). Valeur = {kind: pull|execute|mid, note}.",
+  "raid_slug": "soo",
+  "burst": {
+    "Immerseus":              {"kind": "pull",    "note": "BL@1s"},
+    "Fallen Protectors":      {"kind": "pull",    "note": "BL@1s"},
+    "Norushen":               {"kind": "mid",     "note": "BL@57% burn Amalgam"},
+    "Sha of Pride":           {"kind": "execute", "note": "BL@73% P2 + amp Power of Titans 15s/25s"},
+    "Galakras":               {"kind": "execute", "note": "BL@84% P2 boss"},
+    "Iron Juggernaut":        {"kind": "pull",    "note": "BL@0s"},
+    "Kor'kron Dark Shaman":   {"kind": "execute", "note": "BL@74%"},
+    "General Nazgrim":        {"kind": "pull",    "note": "BL@0s"},
+    "Malkorok":               {"kind": "pull",    "note": "BL@3s"},
+    "Spoils of Pandaria":     {"kind": "pull",    "note": "BL@12s"},
+    "Thok the Bloodthirsty":  {"kind": "pull",    "note": "BL@0s"},
+    "Siegecrafter Blackfuse": {"kind": "pull",    "note": "BL@0s"},
+    "Paragons of the Klaxxi": {"kind": "mid",     "note": "BL@47% fenêtre kill"},
+    "Garrosh Hellscream":     {"kind": "execute", "note": "BL@62% P4 empowered"}
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "raid": "Siege of Orgrimmar",
+  "raid_slug": "soo",
+  "encounter_spec_doc": "wowsims-mop/docs/soo_encounter_spec.md",
+  "note": "encounterID resolu au runtime (top20.enc_id). Difficulte HM/NM = par-joueur (coverage.json), pas fixee ici.",
+  "bosses": [
+    {"order": 1,  "en": "Immerseus",               "fr": "Immerseus",          "slug": "immerseus",        "wing": "Vale of Eternal Sorrows"},
+    {"order": 2,  "en": "Fallen Protectors",        "fr": "Protecteurs Déchus", "slug": "fallen_protectors","wing": "Vale of Eternal Sorrows"},
+    {"order": 3,  "en": "Norushen",                 "fr": "Norushen",           "slug": "norushen",         "wing": "Vale of Eternal Sorrows"},
+    {"order": 4,  "en": "Sha of Pride",             "fr": "Sha de l'Orgueil",   "slug": "sha_of_pride",     "wing": "Vale of Eternal Sorrows"},
+    {"order": 5,  "en": "Galakras",                 "fr": "Galakras",           "slug": "galakras",         "wing": "Gates of Retribution"},
+    {"order": 6,  "en": "Iron Juggernaut",          "fr": "Colosse de fer",     "slug": "iron_juggernaut",  "wing": "Gates of Retribution"},
+    {"order": 7,  "en": "Kor'kron Dark Shaman",     "fr": "Chamans Noirs",      "slug": "korkron",          "wing": "Gates of Retribution"},
+    {"order": 8,  "en": "General Nazgrim",          "fr": "Général Nazgrim",    "slug": "nazgrim",          "wing": "Gates of Retribution"},
+    {"order": 9,  "en": "Malkorok",                 "fr": "Malkorok",           "slug": "malkorok",         "wing": "The Underhold"},
+    {"order": 10, "en": "Spoils of Pandaria",       "fr": "Butin de Pandarie",  "slug": "spoils",           "wing": "The Underhold"},
+    {"order": 11, "en": "Thok the Bloodthirsty",    "fr": "Thok le Sanguinaire","slug": "thok",             "wing": "The Underhold"},
+    {"order": 12, "en": "Siegecrafter Blackfuse",   "fr": "Siégénieur Foreciel","slug": "siegecrafter",     "wing": "Downfall"},
+    {"order": 13, "en": "Paragons of the Klaxxi",   "fr": "Parangons des Klaxxi","slug": "paragons",        "wing": "Downfall"},
+    {"order": 14, "en": "Garrosh Hellscream",       "fr": "Garrosh Hurlenfer",  "slug": "garrosh",          "wing": "Downfall"}
+  ]
+}

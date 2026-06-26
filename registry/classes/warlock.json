@@ -1,0 +1,94 @@
+{
+  "_note": "PORT de référence (valide le schéma contre le Jakpit connu-bon). IDs sourcés depuis wowsims-mop + SimC + Hekili. Bloc sim affiné depuis inventaire C.",
+  "class": "warlock",
+  "wcl_class_name": "Warlock",
+  "ep_primary_stat": "intellect",
+  "has_pets": true,
+  "potions_in_combat": [105702],
+  "lust_ids": [2825, 32182, 80353, 90355, 160452],
+  "defensives": {
+    "104773": "Détermination sans fin",
+    "110913": "Pacte sombre",
+    "108416": "Pacte sacrificiel",
+    "6262": "Pierre de soin"
+  },
+  "specs": {
+    "affliction": {
+      "wcl_spec_name": "Affliction",
+      "role": "dps",
+      "resource": "soul_shards",
+      "sig": {"103103": "Malefic Grasp", "980": "Agony", "30108": "Unstable Affliction", "48181": "Haunt"},
+      "dots": {
+        "980":    {"name": "Agonie",              "dur_ms": 24000, "snapshots": true, "snapshot_core": true},
+        "30108":  {"name": "Affliction instable", "dur_ms": 15000, "snapshots": true, "snapshot_core": true},
+        "146739": {"name": "Corruption",          "dur_ms": 18000, "snapshots": true, "snapshot_core": true},
+        "48181":  {"name": "Hantise",             "dur_ms": 8000,  "snapshots": true}
+      },
+      "_dots_note": "snapshot_core = DoT toujours entretenu qui DOIT être (re)posé dans la fenêtre snapshot pour la compter 'pleine-capture' (analyze3, helper prcr.core_dots). Hantise snapshots aussi (donc comptée dans le total de refreshes d'analyze2) mais reste HORS gate de pleine-capture (proc/charge, pas re-posée chaque fenêtre).",
+      "keycast": {"86121": "SoulSwap", "86213": "SS:Exhale", "119678": "SS(glyph)", "74434": "Soulburn", "103103": "MaleficGrasp", "1120": "DrainSoul"},
+      "snap_hint": {"113860": "Dark Soul: Misery"},
+      "snapshot_cd": 113860,
+      "execute": {"id": 1120, "hp_pct": 20},
+      "section_modules": ["spec", "gear", "haste", "ouvertures", "pets", "survie", "fuites", "snapshot_dot"],
+      "radar_axes": [
+        {"label": "Sustain ST",    "metric": "best_patchwerk_dps/ceil_st"},
+        {"label": "Uptime DoT",    "metric": "uptime_ratio:Agonie"},
+        {"label": "Ouverture",     "metric": "opener_dps_ratio"},
+        {"label": "Amplification", "metric": "ds_window_amp_ratio"},
+        {"label": "Engagement",    "metric": "active_time_ratio"}
+      ],
+      "ground_truth": {
+        "simc": "simc/engine/class_modules/sc_warlock.cpp",
+        "simc_profile": "simc/profiles/Tier16N/Warlock_Affliction_T16N.simc",
+        "hekili": "addons/Hekili/MistsOfPandaria/Priorities/WarlockAffliction.simc",
+        "wowsims_apl": "wowsims-mop/ui/warlock/affliction/apls/"
+      },
+      "sim": {
+        "wowsims_spec_dir": "warlock/affliction",
+        "race": "Troll",
+        "iterations": 10000,
+        "default_talents": "231211",
+        "ep_stats": ["intellect", "spellHit", "spellCrit", "haste", "mastery"]
+      },
+      "wh_ids_ref": "(non utilisé — wh_ids null ; voir SCHEMA.md)"
+    },
+    "demonology": {
+      "wcl_spec_name": "Demonology",
+      "role": "dps",
+      "resource": "demonic_fury",
+      "sig": {"105174": "Hand of Gul'dan", "103958": "Metamorphosis", "104316": "Imp Swarm", "103964": "Touch of Chaos"},
+      "dots": {"980": {"name": "Agonie", "dur_ms": 24000, "snapshots": false}, "146739": {"name": "Corruption", "dur_ms": 18000, "snapshots": false}},
+      "keycast": {"105174": "HandOfGuldan", "103958": "Metamorphosis", "104316": "ImpSwarm", "103964": "TouchOfChaos", "6353": "SoulFire"},
+      "snap_hint": {"113858": "Dark Soul: Instability"},
+      "snapshot_cd": null,
+      "execute": null,
+      "section_modules": ["spec", "gear", "haste", "ouvertures", "pets", "survie", "fuites", "resource_overcap"],
+      "radar_axes": [],
+      "ground_truth": {
+        "simc": "simc/engine/class_modules/sc_warlock.cpp",
+        "hekili": "addons/Hekili/MistsOfPandaria/Priorities/WarlockDemonology.simc",
+        "wowsims_apl": "wowsims-mop/ui/warlock/demonology/apls/"
+      },
+      "sim": {"wowsims_spec_dir": "warlock/demonology", "race": "Troll", "iterations": 10000, "default_talents": "231211", "ep_stats": ["intellect", "spellHit", "spellCrit", "haste", "mastery"]}
+    },
+    "destruction": {
+      "wcl_spec_name": "Destruction",
+      "role": "dps",
+      "resource": "burning_embers",
+      "sig": {"116858": "Chaos Bolt", "29722": "Incinerate", "17962": "Conflagrate"},
+      "dots": {"980": {"name": "Agonie", "dur_ms": 24000, "snapshots": false}, "146739": {"name": "Immolate", "dur_ms": 15000, "snapshots": false}},
+      "keycast": {"116858": "ChaosBolt", "29722": "Incinerate", "17962": "Conflagrate", "348": "Immolate"},
+      "snap_hint": {"113861": "Dark Soul: Knowledge"},
+      "snapshot_cd": null,
+      "execute": null,
+      "section_modules": ["spec", "gear", "haste", "ouvertures", "pets", "survie", "fuites", "resource_overcap"],
+      "radar_axes": [],
+      "ground_truth": {
+        "simc": "simc/engine/class_modules/sc_warlock.cpp",
+        "hekili": "addons/Hekili/MistsOfPandaria/Priorities/WarlockDestruction.simc",
+        "wowsims_apl": "wowsims-mop/ui/warlock/destruction/apls/"
+      },
+      "sim": {"wowsims_spec_dir": "warlock/destruction", "race": "Troll", "iterations": 10000, "default_talents": "231211", "ep_stats": ["intellect", "spellHit", "spellCrit", "haste", "mastery"]}
+    }
+  }
+}

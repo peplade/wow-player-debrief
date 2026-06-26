@@ -1,0 +1,23 @@
+{
+ "StatStrength": 0,
+ "StatAgility": 1,
+ "StatStamina": 2,
+ "StatIntellect": 3,
+ "StatSpirit": 4,
+ "StatHitRating": 5,
+ "StatCritRating": 6,
+ "StatHasteRating": 7,
+ "StatExpertiseRating": 8,
+ "StatDodgeRating": 9,
+ "StatParryRating": 10,
+ "StatMasteryRating": 11,
+ "StatAttackPower": 12,
+ "StatRangedAttackPower": 13,
+ "StatSpellPower": 14,
+ "StatPvpResilienceRating": 15,
+ "StatPvpPowerRating": 16,
+ "StatArmor": 17,
+ "StatBonusArmor": 18,
+ "StatHealth": 19,
+ "StatMana": 20
+}

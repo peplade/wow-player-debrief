@@ -1,0 +1,750 @@
+{
+ "_note": "Registre class-agnostic CHASSEUR MoP Classic (BM/MM/SV). Tous les spell-IDs sont SOURCES (>=2 autorites), jamais de memoire. Source n1 = wowsims-mop sim Go (oracle mecanique) ; croises avec SimC mop (sc_hunter.cpp + profils Tier16N) + Hekili MoP. IDs non sourcables = null + _unsourced. Voir _sources par spe.",
+ "_sourcing_summary": {
+  "wowsims_sim": "wowsims-mop/sim/hunter/*.go (const ActionID{SpellID:...}) + sim/hunter/{beast_mastery,marksmanship,survival}/*.go",
+  "wowsims_ui": "wowsims-mop/ui/hunter/<spec>/{presets.ts,apls/*.apl.json} (talents/glyphs/options/race canon + APL spellIds)",
+  "wowsims_proto": "wowsims-mop/proto/hunter.proto (HunterOptions.PetType enum, HunterTalents) + proto/api.proto (oneof beast_mastery_hunter=15 / marksmanship_hunter=16 / survival_hunter=17)",
+  "simc": "simc/profiles/Tier16N/Hunter_{BM,MM,SV}_T16N.simc + engine/class_modules/sc_hunter.cpp",
+  "hekili": "addons/Hekili/MistsOfPandaria/Priorities/Hunter{BeastMastery,Marksmanship,Survival}.simc"
+ },
+ "class": "hunter",
+ "wcl_class_name": "Hunter",
+ "ep_primary_stat": "agility",
+ "has_pets": true,
+ "_potion_note": "76089 = Potion of the Tol'vir (Agility) — confirme par ui/hunter/*/presets.ts (potId:76089 // Potion of the Tol'vir) + sim/core PotionOfTheTolvir. Le brief parlait de 'Virmen's Bite' mais l'id 76089 est bien Potion of the Tol'vir dans ce build ; nom corrige.",
+ "potions_in_combat": [
+  76089
+ ],
+ "_lust_note": "IDs WCL universels (cross-classe, deja vetes dans warlock.json) : Bloodlust 2825 (sim registerBloodlustCD confirme), Heroism 32182, Time Warp 80353, Ancient Hysteria 90355 (pet CoreHound MoP), Netherwinds 160452. Non sim-registres individuellement (sauf 2825) — ce sont des IDs de tracking joueur, pas des sorts du sim.",
+ "lust_ids": [
+  2825,
+  32182,
+  80353,
+  90355,
+  160452
+ ],
+ "_pet_lust_note": "Le pet par defaut du sim (Tallstrider) ne donne PAS de lust (cf sim/hunter/hunter.go AddRaidBuffs : seul CoreHound=Bloodlust). Ancient Hysteria 90355 = pet Core Hound exotique BM. A pister cote joueur si la compo l'utilise.",
+ "defensives": {
+  "_note": "Le sim wowsims n'enregistre AUCUN sort defensif chasseur (pas de Deterrence/Exhilaration/Feign Death/Disengage en Spell). IDs ci-dessous sourcés de SimC/Hekili (noms d'action) + IDs WoW MoP canoniques croises. Deterrence 19263 confirme via proto HunterMajorGlyph_GlyphOfDeterrence(42903) qui le glyphe + usage Hekili 'defensive'. Les autres sont des IDs WoW standards MoP (non sim-registres) — pister cote joueur.",
+  "19263": "Determination (Deterrence)",
+  "109304": "Liesse (Exhilaration)",
+  "5384": "Feindre la mort (Feign Death)",
+  "781": "Repli (Disengage)"
+ },
+ "_caps_note": "Chasseur = classe RANGED. Le hit cap melee/spell standard MoP = 7.5% (rating). L'EXPERTISE compte pour le ranged dans CE sim : ui/hunter/*/presets.ts pondere StatExpertiseRating (~0.42 BM / 0.47 MM / 0.37 SV) — l'expertise reduit dodge/parry des attaques ranged-special. Ce n'est donc PAS 'pas d'expertise pour le ranged' ici. Hit ET expertise sont tous deux peses ; caps softs identiques (7.5%).",
+ "caps": {
+  "hit_pct": 7.5,
+  "expertise_pct": 7.5,
+  "_note": "Ranged : hit_pct cap softcap 7.5% (rating). expertise_pct PESEE par le sim (reduit dodge des shots melee-special type Kill Command/auto). Pas de hard-cap distinct ranged vs spell ici."
+ },
+ "specs": {
+  "beast_mastery": {
+   "wcl_spec_name": "BeastMastery",
+   "role": "dps",
+   "resource": "focus",
+   "_sources": "wowsims sim/hunter/beast_mastery/{bestial_wrath.go:19574, kill_command.go:34026, focus_fire.go:82692, specializations.go Frenzy:19623} + sim/hunter/{a_murder_of_crows.go:131894, kill_shot.go:53351, serpent_sting.go:1978}. APL bm.apl.json spellIds croises. SimC Hunter_BM_T16N.simc (bestial_wrath/kill_command/dire_beast/stampede/focus_fire). Hekili HunterBeastMastery.simc.",
+   "sig": {
+    "19574": "Bestial Wrath",
+    "34026": "Kill Command",
+    "82692": "Focus Fire",
+    "120679": "Dire Beast"
+   },
+   "dots": {
+    "1978": {
+     "name": "Morsure du serpent",
+     "dur_ms": 15000,
+     "snapshots": true,
+     "_src": "serpent_sting.go: 5 ticks x 3s = 15s ; OnSnapshot + re-Apply par Cobra/Chimera ('Refresh to cause new total snapshot') => snapshotte"
+    },
+    "131894": {
+     "name": "Nuee de corbeaux",
+     "dur_ms": 30000,
+     "snapshots": true,
+     "_src": "a_murder_of_crows.go: DoT Peck(131900) 30 ticks x 1s ; talent (AMurderOfCrows). dur 30s, -60s CD en execute"
+    }
+   },
+   "keycast": {
+    "34026": "Kill Command",
+    "19574": "Bestial Wrath",
+    "82692": "Focus Fire",
+    "3044": "Arcane Shot",
+    "77767": "Cobra Shot",
+    "53351": "Kill Shot",
+    "1978": "Serpent Sting",
+    "2643": "Multi-Shot",
+    "3045": "Rapid Fire",
+    "121818": "Stampede",
+    "120679": "Dire Beast",
+    "131894": "A Murder of Crows",
+    "117050": "Glaive Toss",
+    "120360": "Barrage",
+    "120697": "Lynx Rush",
+    "82726": "Fervor",
+    "109259": "Powershot",
+    "13812": "Explosive Trap"
+   },
+   "snap_hint": {
+    "19574": "Bestial Wrath",
+    "3045": "Rapid Fire",
+    "82692": "Focus Fire",
+    "121818": "Stampede",
+    "131894": "A Murder of Crows"
+   },
+   "snapshot_cd": null,
+   "_snapshot_cd_note": "null : BM n'a pas de DoT-pivot snapshotte sur fenetre CD. Serpent Sting/AMoC se re-snapshot automatiquement (Cobra/Chimera refresh) ; pas de play 'snapshot manuel' type Dark Soul. Burst BM = multiplicateur dynamique Bestial Wrath (+10% perso/+20% pet) sans figer de DoT.",
+   "execute": {
+    "id": 53351,
+    "hp_pct": 20
+   },
+   "section_modules": [
+    "spec",
+    "gear",
+    "stats",
+    "ouvertures",
+    "pets",
+    "survie",
+    "fuites",
+    "resource_overcap",
+    "procs"
+   ],
+   "_section_modules_note": "Pas de 'snapshot_dot' : meme si SS/AMoC ont snapshots:true mecaniquement, le snapshot chasseur MoP est auto-refresh (pas un play timing du joueur), conforme au brief (module non active sauf preuve d'un play snapshot pivot).",
+   "radar_axes": [
+    {
+     "label": "Sustain ST",
+     "metric": "best_patchwerk_dps/ceil_st"
+    },
+    {
+     "label": "Uptime Serpent",
+     "metric": "uptime_ratio:Morsure du serpent"
+    },
+    {
+     "label": "Ouverture",
+     "metric": "opener_dps_ratio"
+    },
+    {
+     "label": "Burst align",
+     "metric": "cd_align_ratio:Bestial Wrath"
+    },
+    {
+     "label": "Engagement",
+     "metric": "active_time_ratio"
+    }
+   ],
+   "ground_truth": {
+    "simc": "simc/engine/class_modules/sc_hunter.cpp",
+    "simc_profile": "simc/profiles/Tier16N/Hunter_BM_T16N.simc",
+    "hekili": "addons/Hekili/MistsOfPandaria/Priorities/HunterBeastMastery.simc",
+    "wowsims_apl": "wowsims-mop/ui/hunter/beast_mastery/apls/"
+   },
+   "sim": {
+    "wowsims_spec_dir": "hunter/beast_mastery",
+    "race": "RaceOrc",
+    "iterations": 10000,
+    "default_talents": "312223",
+    "_default_talents_src": "ui/hunter/beast_mastery/presets.ts talentsString:'312223'",
+    "ep_stats": [
+     "agility",
+     "rangedAttackPower",
+     "hit",
+     "expertise",
+     "haste",
+     "crit",
+     "mastery"
+    ],
+    "class_enum": "ClassHunter",
+    "spec_key": "beastMasteryHunter",
+    "_spec_key_src": "proto/api.proto oneof beast_mastery_hunter = 15",
+    "class_options": {
+     "options": {
+      "classOptions": {
+       "petType": "Tallstrider",
+       "petUptime": 1,
+       "useHuntersMark": true,
+       "glaiveTossSuccess": 0.8
+      }
+     }
+    },
+    "_class_options_src": "ui/hunter/beast_mastery/presets.ts BMDefaultOptions ; petType enum 'Tallstrider'=26 dans proto/hunter.proto HunterOptions.PetType",
+    "apl_default": "bm",
+    "apl_multi": null,
+    "_apl_note": "ls ui/hunter/beast_mastery/apls/ => SEUL bm.apl.json (gere ST + AoE via active_enemies dans le meme APL). Pas de fichier aoe separe pour BM.",
+    "ep_ref_stat": "StatAgility",
+    "stats_to_weigh": [
+     "StatAgility",
+     "StatRangedAttackPower",
+     "StatHitRating",
+     "StatExpertiseRating",
+     "StatHasteRating",
+     "StatCritRating",
+     "StatMasteryRating"
+    ],
+    "consumables": {
+     "flaskId": 76084,
+     "foodId": 74648,
+     "potId": 76089,
+     "prepotId": 76089
+    },
+    "distance": 25
+   },
+   "wh_ids": {
+    "19574": [
+     "spell",
+     "Furie bestiale"
+    ],
+    "34026": [
+     "spell",
+     "Ordre de tuer"
+    ],
+    "82692": [
+     "spell",
+     "Tir concentre"
+    ],
+    "3044": [
+     "spell",
+     "Tir des arcanes"
+    ],
+    "77767": [
+     "spell",
+     "Tir du cobra"
+    ],
+    "1978": [
+     "spell",
+     "Morsure du serpent"
+    ],
+    "2643": [
+     "spell",
+     "Tir multiple"
+    ],
+    "53351": [
+     "spell",
+     "Tir mortel"
+    ],
+    "3045": [
+     "spell",
+     "Tir rapide"
+    ],
+    "121818": [
+     "spell",
+     "Ruee"
+    ],
+    "120679": [
+     "spell",
+     "Bete sauvage"
+    ],
+    "131894": [
+     "spell",
+     "Nuee de corbeaux"
+    ],
+    "117050": [
+     "spell",
+     "Lancer de glaive"
+    ],
+    "120360": [
+     "spell",
+     "Tir en rafale"
+    ],
+    "120697": [
+     "spell",
+     "Ruee du lynx"
+    ],
+    "82726": [
+     "spell",
+     "Ardeur"
+    ],
+    "109259": [
+     "spell",
+     "Tir surpuissant"
+    ],
+    "13812": [
+     "spell",
+     "Piege explosif"
+    ],
+    "13165": [
+     "spell",
+     "Aspect du faucon"
+    ],
+    "1130": [
+     "spell",
+     "Marque du chasseur"
+    ],
+    "102292": [
+     "trinket",
+     "Assurance des consequences"
+    ],
+    "102301": [
+     "trinket",
+     "Talisman de Haromm"
+    ]
+   }
+  },
+  "marksmanship": {
+   "wcl_spec_name": "Marksmanship",
+   "role": "dps",
+   "resource": "focus",
+   "_sources": "wowsims sim/hunter/marksmanship/{aimed_shot.go:19434 hardcast/82928 Master Marksman, chimera_shot.go:53209, steady_shot.go:56641, specializations.go SteadyFocus:53224 / Master Marksman:34487 / Piercing Shots:53238 / Bombardment:35110} + sim/hunter/{kill_shot.go:53351, rapid_fire.go:3045, serpent_sting.go:1978}. APL mm.apl.json + aoe.apl.json. SimC Hunter_MM_T16N.simc. Hekili HunterMarksmanship.simc.",
+   "sig": {
+    "82928": "Aimed Shot (instant)",
+    "19434": "Aimed Shot (cast)",
+    "53209": "Chimera Shot",
+    "56641": "Steady Shot"
+   },
+   "dots": {
+    "1978": {
+     "name": "Morsure du serpent",
+     "dur_ms": 15000,
+     "snapshots": true,
+     "_src": "serpent_sting.go 5x3s ; Chimera Shot re-Apply (refresh snapshot). MM entretient via Serpent Sting + Chimera."
+    },
+    "53238": {
+     "name": "Tirs percants (Piercing Shots)",
+     "dur_ms": 8000,
+     "snapshots": true,
+     "_src": "marksmanship/specializations.go PiercingShotsAura : DoT 8 ticks x 1s = 8s, saigne (% des crits Aimed/Steady/Chimera). Passif, pas un bouton."
+    }
+   },
+   "keycast": {
+    "53209": "Chimera Shot",
+    "82928": "Aimed Shot (proc)",
+    "19434": "Aimed Shot (cast)",
+    "56641": "Steady Shot",
+    "3044": "Arcane Shot",
+    "53351": "Kill Shot",
+    "1978": "Serpent Sting",
+    "2643": "Multi-Shot",
+    "3045": "Rapid Fire",
+    "121818": "Stampede",
+    "120679": "Dire Beast",
+    "131894": "A Murder of Crows",
+    "117050": "Glaive Toss",
+    "120360": "Barrage",
+    "109259": "Powershot",
+    "13812": "Explosive Trap"
+   },
+   "snap_hint": {
+    "3045": "Rapid Fire",
+    "121818": "Stampede",
+    "131894": "A Murder of Crows",
+    "82925": "Ready, Set, Aim (Master Marksman proc)"
+   },
+   "snapshot_cd": null,
+   "_snapshot_cd_note": "null : pas de DoT-pivot snapshotte sur fenetre CD pour MM. Serpent Sting auto-refresh par Chimera ; Piercing Shots est un saignement passif derive des crits. Burst MM = Rapid Fire (haste) + Careful Aim (crit execute >80% PV) sans figer de DoT manuellement.",
+   "execute": {
+    "id": 53351,
+    "hp_pct": 20
+   },
+   "_execute_extra": "MM a AUSSI une phase 'execute haute' inversee : Careful Aim donne +75% crit Aimed/Steady tant que la cible est >80% PV (marksmanship/specializations.go caCritMod, desactive en execute phase). Le execute={53351,20} reste le seuil Kill Shot standard.",
+   "section_modules": [
+    "spec",
+    "gear",
+    "stats",
+    "ouvertures",
+    "pets",
+    "survie",
+    "fuites",
+    "resource_overcap",
+    "procs"
+   ],
+   "_pets_note": "MM garde un pet en MoP (presets.ts petType:Tallstrider, petUptime:1). Module pets actif.",
+   "radar_axes": [
+    {
+     "label": "Sustain ST",
+     "metric": "best_patchwerk_dps/ceil_st"
+    },
+    {
+     "label": "Uptime Serpent",
+     "metric": "uptime_ratio:Morsure du serpent"
+    },
+    {
+     "label": "Ouverture",
+     "metric": "opener_dps_ratio"
+    },
+    {
+     "label": "Burst align",
+     "metric": "cd_align_ratio:Rapid Fire"
+    },
+    {
+     "label": "Engagement",
+     "metric": "active_time_ratio"
+    }
+   ],
+   "ground_truth": {
+    "simc": "simc/engine/class_modules/sc_hunter.cpp",
+    "simc_profile": "simc/profiles/Tier16N/Hunter_MM_T16N.simc",
+    "hekili": "addons/Hekili/MistsOfPandaria/Priorities/HunterMarksmanship.simc",
+    "wowsims_apl": "wowsims-mop/ui/hunter/marksmanship/apls/"
+   },
+   "sim": {
+    "wowsims_spec_dir": "hunter/marksmanship",
+    "race": "RaceOrc",
+    "iterations": 10000,
+    "default_talents": "312213",
+    "_default_talents_src": "ui/hunter/marksmanship/presets.ts talentsString:'312213'",
+    "ep_stats": [
+     "agility",
+     "rangedAttackPower",
+     "hit",
+     "expertise",
+     "haste",
+     "crit",
+     "mastery"
+    ],
+    "class_enum": "ClassHunter",
+    "spec_key": "marksmanshipHunter",
+    "_spec_key_src": "proto/api.proto oneof marksmanship_hunter = 16",
+    "class_options": {
+     "options": {
+      "classOptions": {
+       "petType": "Tallstrider",
+       "petUptime": 1,
+       "useHuntersMark": true,
+       "glaiveTossSuccess": 0.8
+      }
+     }
+    },
+    "_class_options_src": "ui/hunter/marksmanship/presets.ts MMDefaultOptions ; petType 'Tallstrider'=26",
+    "apl_default": "mm",
+    "apl_multi": "aoe",
+    "_apl_note": "ls ui/hunter/marksmanship/apls/ => mm.apl.json (ST) + aoe.apl.json (AoE : Explosive Trap 13812 + Multi-Shot 2643 + Steady Shot 56641).",
+    "ep_ref_stat": "StatAgility",
+    "stats_to_weigh": [
+     "StatAgility",
+     "StatRangedAttackPower",
+     "StatHitRating",
+     "StatExpertiseRating",
+     "StatHasteRating",
+     "StatCritRating",
+     "StatMasteryRating"
+    ],
+    "consumables": {
+     "flaskId": 76084,
+     "foodId": 74648,
+     "potId": 76089,
+     "prepotId": 76089
+    },
+    "distance": 25
+   },
+   "wh_ids": {
+    "53209": [
+     "spell",
+     "Tir chimere"
+    ],
+    "82928": [
+     "spell",
+     "Tir vise (instantane)"
+    ],
+    "19434": [
+     "spell",
+     "Tir vise"
+    ],
+    "56641": [
+     "spell",
+     "Tir assure"
+    ],
+    "3044": [
+     "spell",
+     "Tir des arcanes"
+    ],
+    "1978": [
+     "spell",
+     "Morsure du serpent"
+    ],
+    "2643": [
+     "spell",
+     "Tir multiple"
+    ],
+    "53351": [
+     "spell",
+     "Tir mortel"
+    ],
+    "3045": [
+     "spell",
+     "Tir rapide"
+    ],
+    "121818": [
+     "spell",
+     "Ruee"
+    ],
+    "120679": [
+     "spell",
+     "Bete sauvage"
+    ],
+    "131894": [
+     "spell",
+     "Nuee de corbeaux"
+    ],
+    "117050": [
+     "spell",
+     "Lancer de glaive"
+    ],
+    "120360": [
+     "spell",
+     "Tir en rafale"
+    ],
+    "109259": [
+     "spell",
+     "Tir surpuissant"
+    ],
+    "13812": [
+     "spell",
+     "Piege explosif"
+    ],
+    "53238": [
+     "spell",
+     "Tirs percants"
+    ],
+    "13165": [
+     "spell",
+     "Aspect du faucon"
+    ],
+    "1130": [
+     "spell",
+     "Marque du chasseur"
+    ],
+    "102292": [
+     "trinket",
+     "Assurance des consequences"
+    ],
+    "102301": [
+     "trinket",
+     "Talisman de Haromm"
+    ]
+   }
+  },
+  "survival": {
+   "wcl_spec_name": "Survival",
+   "role": "dps",
+   "resource": "focus",
+   "_sources": "wowsims sim/hunter/survival/{explosive_shot.go:53301, black_arrow.go:3674, specializations.go Lock and Load:56343} + sim/hunter/{kill_shot.go:53351, serpent_sting.go:1978 (Serpent Spread via Multi-Shot), a_murder_of_crows.go:131894, rapid_fire.go:3045}. APL sv.apl.json. SimC Hunter_SV_T16N.simc. Hekili HunterSurvival.simc.",
+   "sig": {
+    "53301": "Explosive Shot",
+    "3674": "Black Arrow",
+    "56343": "Lock and Load"
+   },
+   "dots": {
+    "1978": {
+     "name": "Morsure du serpent",
+     "dur_ms": 15000,
+     "snapshots": true,
+     "_src": "serpent_sting.go : SV a +50% degats SS (specializations.go ApplyMods) + Serpent Spread (Multi-Shot pose SS sur toutes les cibles). 5x3s=15s. Snapshot + gagne focus a chaque tick (SV only)."
+    },
+    "3674": {
+     "name": "Fleche noire (Black Arrow)",
+     "dur_ms": 20000,
+     "snapshots": true,
+     "_src": "black_arrow.go : 10 ticks x 2s = 20s, OnSnapshot fige AP. CD 24s (Trap Mastery SV). Declenche Lock and Load (56343) sur tick."
+    },
+    "53301": {
+     "name": "Tir explosif (DoT)",
+     "dur_ms": 2000,
+     "snapshots": true,
+     "_src": "explosive_shot.go : DoT TRES court 2 ticks x 1s = 2s, OutcomeSnapshotCrit. C'est un DoT court (degats etales), CD 6s, gratuit+reset sous Lock and Load."
+    }
+   },
+   "keycast": {
+    "53301": "Explosive Shot",
+    "3674": "Black Arrow",
+    "53351": "Kill Shot",
+    "3044": "Arcane Shot",
+    "77767": "Cobra Shot",
+    "1978": "Serpent Sting",
+    "2643": "Multi-Shot",
+    "3045": "Rapid Fire",
+    "121818": "Stampede",
+    "120679": "Dire Beast",
+    "131894": "A Murder of Crows",
+    "117050": "Glaive Toss",
+    "120360": "Barrage",
+    "109259": "Powershot",
+    "82726": "Fervor",
+    "13812": "Explosive Trap"
+   },
+   "snap_hint": {
+    "56343": "Lock and Load",
+    "3045": "Rapid Fire",
+    "121818": "Stampede",
+    "131894": "A Murder of Crows"
+   },
+   "snapshot_cd": null,
+   "_snapshot_cd_note": "null : Black Arrow snapshotte son AP au cast (black_arrow.go OnSnapshot) mais ce n'est pas un play 'figer un DoT pendant un CD pivot' — c'est un DoT a maintenir. Pas de Dark-Soul-equivalent. Le levier SV = uptime Black Arrow (procs Lock and Load) + dump Explosive Shot, pas un snapshot timing.",
+   "execute": {
+    "id": 53351,
+    "hp_pct": 20
+   },
+   "section_modules": [
+    "spec",
+    "gear",
+    "stats",
+    "ouvertures",
+    "pets",
+    "survie",
+    "fuites",
+    "resource_overcap",
+    "procs"
+   ],
+   "radar_axes": [
+    {
+     "label": "Sustain ST",
+     "metric": "best_patchwerk_dps/ceil_st"
+    },
+    {
+     "label": "Uptime Black Arrow",
+     "metric": "uptime_ratio:Fleche noire (Black Arrow)"
+    },
+    {
+     "label": "Ouverture",
+     "metric": "opener_dps_ratio"
+    },
+    {
+     "label": "Burst align",
+     "metric": "cd_align_ratio:Rapid Fire"
+    },
+    {
+     "label": "Engagement",
+     "metric": "active_time_ratio"
+    }
+   ],
+   "ground_truth": {
+    "simc": "simc/engine/class_modules/sc_hunter.cpp",
+    "simc_profile": "simc/profiles/Tier16N/Hunter_SV_T16N.simc",
+    "hekili": "addons/Hekili/MistsOfPandaria/Priorities/HunterSurvival.simc",
+    "wowsims_apl": "wowsims-mop/ui/hunter/survival/apls/"
+   },
+   "sim": {
+    "wowsims_spec_dir": "hunter/survival",
+    "race": "RaceOrc",
+    "iterations": 10000,
+    "default_talents": "312113",
+    "_default_talents_src": "ui/hunter/survival/presets.ts talentsString:'312113'",
+    "ep_stats": [
+     "agility",
+     "hit",
+     "expertise",
+     "haste",
+     "rangedAttackPower",
+     "crit",
+     "mastery"
+    ],
+    "class_enum": "ClassHunter",
+    "spec_key": "survivalHunter",
+    "_spec_key_src": "proto/api.proto oneof survival_hunter = 17",
+    "class_options": {
+     "options": {
+      "classOptions": {
+       "petType": "Tallstrider",
+       "petUptime": 1,
+       "useHuntersMark": true,
+       "glaiveTossSuccess": 0.8
+      }
+     }
+    },
+    "_class_options_src": "ui/hunter/survival/presets.ts SVDefaultOptions ; petType 'Tallstrider'=26",
+    "apl_default": "sv",
+    "apl_multi": null,
+    "_apl_note": "ls ui/hunter/survival/apls/ => SEUL sv.apl.json (gere ST + AoE via active_enemies + Serpent Spread). Pas de fichier aoe separe pour SV.",
+    "ep_ref_stat": "StatAgility",
+    "stats_to_weigh": [
+     "StatAgility",
+     "StatRangedAttackPower",
+     "StatHitRating",
+     "StatExpertiseRating",
+     "StatHasteRating",
+     "StatCritRating",
+     "StatMasteryRating"
+    ],
+    "consumables": {
+     "flaskId": 76084,
+     "foodId": 74648,
+     "potId": 76089,
+     "prepotId": 76089
+    },
+    "distance": 25
+   },
+   "wh_ids": {
+    "53301": [
+     "spell",
+     "Tir explosif"
+    ],
+    "3674": [
+     "spell",
+     "Fleche noire"
+    ],
+    "56343": [
+     "spell",
+     "Verrouillage et chargement"
+    ],
+    "3044": [
+     "spell",
+     "Tir des arcanes"
+    ],
+    "77767": [
+     "spell",
+     "Tir du cobra"
+    ],
+    "1978": [
+     "spell",
+     "Morsure du serpent"
+    ],
+    "2643": [
+     "spell",
+     "Tir multiple"
+    ],
+    "53351": [
+     "spell",
+     "Tir mortel"
+    ],
+    "3045": [
+     "spell",
+     "Tir rapide"
+    ],
+    "121818": [
+     "spell",
+     "Ruee"
+    ],
+    "120679": [
+     "spell",
+     "Bete sauvage"
+    ],
+    "131894": [
+     "spell",
+     "Nuee de corbeaux"
+    ],
+    "117050": [
+     "spell",
+     "Lancer de glaive"
+    ],
+    "120360": [
+     "spell",
+     "Tir en rafale"
+    ],
+    "109259": [
+     "spell",
+     "Tir surpuissant"
+    ],
+    "82726": [
+     "spell",
+     "Ardeur"
+    ],
+    "13812": [
+     "spell",
+     "Piege explosif"
+    ],
+    "13165": [
+     "spell",
+     "Aspect du faucon"
+    ],
+    "1130": [
+     "spell",
+     "Marque du chasseur"
+    ],
+    "102292": [
+     "trinket",
+     "Assurance des consequences"
+    ],
+    "102301": [
+     "trinket",
+     "Talisman de Haromm"
+    ]
+   }
+  }
+ }
+}
