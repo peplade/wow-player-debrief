@@ -110,8 +110,11 @@ Full architecture and the stage DAG: `docs/PIPELINE.md`.
 
 ```bash
 git clone https://github.com/peplade/wow-player-debrief ~/.claude/skills/wow-player-debrief
-cp ~/.claude/skills/wow-player-debrief/.env.example ~/.claude/skills/wow-player-debrief/.env
-# fill in .env, then in Claude Code:
+cd ~/.claude/skills/wow-player-debrief
+cp .env.example .env          # then fill in your WCL client id/secret
+# register the bundled verification agent (the gate runs as a subagent):
+mkdir -p ~/.claude/agents && cp agents/wow-cr-verifier.md ~/.claude/agents/
+# then in Claude Code:
 #   /wow-player-debrief  (or just ask: "fais le CR theorycraft de <joueur> sur SoO")
 ```
 

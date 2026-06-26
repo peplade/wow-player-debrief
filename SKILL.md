@@ -146,9 +146,10 @@ python3 verify.py  --player <Name> --realm <slug> --class <class>    # GATE: mus
   never mute a canary — the canary must bite. Fix the *reality* (digest or
   script), re-render, re-verify.
 - Then run the **`wow-cr-verifier`** agent (subagent_type) on
-  `workdirs/<player>-<class>/`. It writes `cr-verification.md` (BLOCKER / FIX /
-  OPEN-QUESTION / MISS / OK + GO/NO-GO). Apply the FIXes (re-trace the true
-  value), re-render, re-verify.
+  `workdirs/<player>-<class>/` (register `agents/wow-cr-verifier.md` in
+  `~/.claude/agents/` first — see README Install). It writes `cr-verification.md`
+  (BLOCKER / FIX / OPEN-QUESTION / MISS / OK + GO/NO-GO). Apply the FIXes
+  (re-trace the true value), re-render, re-verify.
 
 GATE: `verify.py` GO **and** `wow-cr-verifier` GO (zero BLOCKER).
 
