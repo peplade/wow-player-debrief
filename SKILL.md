@@ -161,7 +161,7 @@ python3 verify.py  --player <Name> --realm <slug> --class <class>    # GATE: mus
   hybrid player's per-boss spec ≠ the cohort main-spec), field-% compares to the
   FULL covered-boss set (not a HM sub-set), and cyclic-phase bosses resolve the
   **card's** `phase_id` (no false MISMATCH on Garrosh `1,2,3,2,3,4`).
-- Then run the **`wow-cr-verifier`** agent **through the Workflow tool, Opus 4.8,
+- Then run the **`wow-cr-verifier`** agent **through the Workflow tool, Opus 5,
   `effort:'max'`** (a fast/inline run misses BLOCKERs). Register
   `agents/wow-cr-verifier.md` in `~/.claude/agents/` first (see README Install).
   It **must WRITE** its report to `cr-verification.md` — an inline answer gets
